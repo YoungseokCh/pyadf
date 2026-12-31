@@ -453,11 +453,19 @@ fn render_code_block(
     let mut content = String::new();
     render_children(node, ctx, &mut content, state)?;
 
-    if lang.is_empty() {
-        out.push_str(&format!("```\n{content}\n```"));
-    } else {
-        out.push_str(&format!("```{lang}\n{content}\n```"));
+    // A run at least as long as the opening fence can close the block early.
+    let mut fence_len = 3;
+    let mut run = 0;
+    for byte in content.bytes() {
+        if byte == b'`' {
+            run += 1;
+            fence_len = fence_len.max(run + 1);
+        } else {
+            run = 0;
+        }
     }
+    let fence = "`".repeat(fence_len);
+    out.push_str(&format!("{fence}{lang}\n{content}\n{fence}"));
     Ok(())
 }
 

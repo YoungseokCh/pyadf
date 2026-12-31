@@ -200,6 +200,24 @@ class TestAdfRoundtripExact:
         assert markdown == ("&amp;gt;&amp;lt; &lt;tag&gt; &amp;copy; &amp;#62; &amp;#x3E; AT&amp;T")
         assert "".join(node["text"] for node in reparsed["content"][0]["content"]) == text
 
+    @pytest.mark.parametrize(
+        ("attrs", "text", "fence"),
+        [
+            ({"language": "markdown"}, "before\n```\nafter", "````"),
+            ({}, "```\nexample\n`````\nafter", "``````"),
+        ],
+    )
+    def test_code_block_with_literal_fences_roundtrip(self, attrs, text, fence):
+        block = {"type": "codeBlock", "content": [{"type": "text", "text": text}]}
+        if attrs:
+            block["attrs"] = attrs
+        adf = {"version": 1, "type": "doc", "content": [block]}
+
+        markdown = Document(adf).to_markdown()
+
+        assert markdown == f"{fence}{attrs.get('language', '')}\n{text}\n{fence}"
+        assert Document.from_markdown(markdown).to_adf() == adf
+
     def test_html_sensitive_code_block_language_roundtrip(self):
         adf = {
             "version": 1,
